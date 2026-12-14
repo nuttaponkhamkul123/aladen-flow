@@ -17,18 +17,31 @@ export class AutomationService {
   isExecuting = signal<boolean>(false);
   lastExecutionResult = signal<AutomationExecutionResult | null>(null);
 
-  getAutomations(): Observable<AutomationFlow[]> {
+  getAutomations(selectId?: number): Observable<AutomationFlow[]> {
     this.isLoading.set(true);
     return this.http.get<AutomationFlow[]>(this.baseUrl).pipe(
       tap({
         next: (list) => {
           this.automations.set(list);
           this.isLoading.set(false);
+          if (selectId) {
+            const target = list.find(f => f.id === selectId);
+            if (target) {
+              this.activeFlow.set(target);
+              return;
+            }
+          }
           if (!this.activeFlow() && list.length > 0) {
             this.activeFlow.set(list[0]);
           } else if (this.activeFlow()) {
             const current = list.find(f => f.id === this.activeFlow()?.id);
-            if (current) this.activeFlow.set(current);
+            if (current) {
+              this.activeFlow.set(current);
+            } else if (list.length > 0) {
+              this.activeFlow.set(list[0]);
+            } else {
+              this.activeFlow.set(null);
+            }
           }
         },
         error: () => this.isLoading.set(false)
