@@ -1146,10 +1146,78 @@ function runAutomationsForTrigger(triggerType, context = {}) {
 }
 
 
+function seedAutomationsForUser(userId) {
+  try {
+    const existingCount = db.prepare('SELECT COUNT(*) as c FROM automations WHERE user_id = ?').get(userId)?.c || 0;
+    if (existingCount > 0) return;
+
+    const templates = [
+      {
+        name: 'Auto-Move to Done on Checklist Completion',
+        description: 'Automatically transitions card into the "Done" column when all checklist items are ticked.',
+        trigger_type: 'checklist_completed',
+        nodes: [
+          { id: 'node_trig_1', type: 'trigger', title: 'Checklist Completed', subtitle: 'When all checklist items on a card are checked', x: 80, y: 160, config: { event: 'checklist_completed' } },
+          { id: 'node_cond_1', type: 'condition', title: 'Not in Done Column', subtitle: 'Verify card is not already in Done column', x: 440, y: 160, config: { field: 'column_name', operator: 'not_equals', value: 'Done' } },
+          { id: 'node_act_1', type: 'action', title: 'Move Card to Done', subtitle: 'Automatically move card into "Done" column', x: 820, y: 160, config: { action_type: 'move_card_column', target_column: 'Done', add_activity: 'Auto-moved to Done on checklist completion' } }
+        ],
+        edges: [
+          { id: 'edge_1_1', source: 'node_trig_1', target: 'node_cond_1' },
+          { id: 'edge_1_2', source: 'node_cond_1', target: 'node_act_1' }
+        ]
+      },
+      {
+        name: 'Urgent Bug Escalator',
+        description: 'Detects bug reports or urgent keywords and raises priority to Urgent at top of Backlog.',
+        trigger_type: 'card_updated',
+        nodes: [
+          { id: 'node_trig_2', type: 'trigger', title: 'Card Created / Updated', subtitle: 'When card details or title are modified', x: 80, y: 160, config: { event: 'card_updated' } },
+          { id: 'node_cond_2', type: 'condition', title: 'Detect Urgent Bug', subtitle: 'Title or description matches "bug", "urgent", or "critical"', x: 440, y: 160, config: { field: 'title_or_desc', operator: 'contains', value: 'bug' } },
+          { id: 'node_act_2', type: 'action', title: 'Escalate to Urgent Priority', subtitle: 'Set priority to Urgent and elevate card on board', x: 820, y: 160, config: { action_type: 'set_priority', priority: 'urgent', add_activity: 'Escalated to Urgent priority by bug detection rule' } }
+        ],
+        edges: [
+          { id: 'edge_2_1', source: 'node_trig_2', target: 'node_cond_2' },
+          { id: 'edge_2_2', source: 'node_cond_2', target: 'node_act_2' }
+        ]
+      },
+      {
+        name: 'CMS Publish -> Kanban QA Verification',
+        description: 'When CMS landing page is published, creates a QA verification ticket on the Kanban board.',
+        trigger_type: 'cms_page_published',
+        nodes: [
+          { id: 'node_trig_3', type: 'trigger', title: 'CMS Page Published', subtitle: 'When a site page status changes to Published', x: 80, y: 160, config: { event: 'cms_page_published' } },
+          { id: 'node_cond_3', type: 'condition', title: 'Status is Published', subtitle: 'Verify page status is Published', x: 440, y: 160, config: { field: 'status', operator: 'equals', value: 'published' } },
+          { id: 'node_act_3', type: 'action', title: 'Create QA Card', subtitle: 'Create card in Review column with verification checklist', x: 820, y: 160, config: { action_type: 'create_card', target_column: 'Review', title_prefix: 'Verify Live SEO: ', priority: 'high' } }
+        ],
+        edges: [
+          { id: 'edge_3_1', source: 'node_trig_3', target: 'node_cond_3' },
+          { id: 'edge_3_2', source: 'node_cond_3', target: 'node_act_3' }
+        ]
+      }
+    ];
+
+    const insertStmt = db.prepare(`
+      INSERT INTO automations (name, description, trigger_type, is_active, nodes_json, edges_json, user_id, created_at, updated_at)
+      VALUES (?, ?, ?, 1, ?, ?, ?, datetime('now'), datetime('now'))
+    `);
+
+    for (const t of templates) {
+      insertStmt.run(t.name, t.description, t.trigger_type, JSON.stringify(t.nodes), JSON.stringify(t.edges), userId);
+    }
+  } catch (err) {
+    console.error('Error seeding automations for user:', userId, err);
+  }
+}
+
 // REST Endpoints for Automations
 app.get('/api/automations', (req, res) => {
   try {
-    const rows = db.prepare('SELECT * FROM automations WHERE user_id = ? ORDER BY created_at DESC').all(req.user.id);
+    const userId = req.user?.id || 1;
+    let rows = db.prepare('SELECT * FROM automations WHERE user_id = ? ORDER BY created_at DESC').all(userId);
+    if (rows.length === 0) {
+      seedAutomationsForUser(userId);
+      rows = db.prepare('SELECT * FROM automations WHERE user_id = ? ORDER BY created_at DESC').all(userId);
+    }
     const list = rows.map(r => ({
       ...r,
       is_active: Boolean(r.is_active),
@@ -1164,13 +1232,15 @@ app.get('/api/automations', (req, res) => {
 
 app.get('/api/automations/logs/recent', (req, res) => {
   try {
+    const userId = req.user?.id || 1;
     const logs = db.prepare(`
       SELECT l.*, a.name as automation_name, a.trigger_type
       FROM automation_logs l
       LEFT JOIN automations a ON a.id = l.automation_id
+      WHERE a.user_id = ? OR a.user_id IS NULL
       ORDER BY l.created_at DESC
       LIMIT 40
-    `).all();
+    `).all(userId);
     const parsed = logs.map(l => ({
       ...l,
       details: JSON.parse(l.details_json || '{}')
@@ -1200,18 +1270,20 @@ app.get('/api/automations/:id', (req, res) => {
 
 app.post('/api/automations', (req, res) => {
   try {
+    const userId = req.user?.id || 1;
     const { name, description = '', trigger_type = 'checklist_completed', nodes = [], edges = [], is_active = true } = req.body;
     if (!name || !name.trim()) return res.status(400).json({ error: 'Name is required' });
     const info = db.prepare(`
-      INSERT INTO automations (name, description, trigger_type, is_active, nodes_json, edges_json)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO automations (name, description, trigger_type, is_active, nodes_json, edges_json, user_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(
       name.trim(),
       description,
       trigger_type,
       is_active ? 1 : 0,
       JSON.stringify(nodes),
-      JSON.stringify(edges)
+      JSON.stringify(edges),
+      userId
     );
     res.json({ id: info.lastInsertRowid, ok: true });
   } catch (err) {
