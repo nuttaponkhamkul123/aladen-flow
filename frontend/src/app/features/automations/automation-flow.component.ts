@@ -34,12 +34,12 @@ export class AutomationFlowComponent implements OnInit {
   showTemplateModal = signal<boolean>(false);
   showTestModal = signal<boolean>(false);
   showCreateModal = signal<boolean>(false);
-  showPaletteDrawer = signal<boolean>(true);
+  showPaletteDrawer = signal<boolean>(false);
   saveSuccessToast = signal<string | null>(null);
 
   // New Flow Form State
   newFlowName = signal<string>('New Automation Flow');
-  newFlowDescription = signal<string>('Autonomous workspace trigger & action pipeline');
+  newFlowDescription = signal<string>('Workflow trigger and action rules');
   newFlowTrigger = signal<string>('checklist_completed');
   newFlowTemplate = signal<string>('checklist');
 
@@ -66,7 +66,7 @@ export class AutomationFlowComponent implements OnInit {
       type: 'trigger' as FlowNodeType,
       title: 'Checklist 100% Done',
       subtitle: 'When all card checklist items are checked',
-      badge: 'EVENT',
+      badge: 'Trigger',
       config: { event: 'checklist_completed' }
     },
     {
@@ -74,15 +74,15 @@ export class AutomationFlowComponent implements OnInit {
       type: 'trigger' as FlowNodeType,
       title: 'Card Created',
       subtitle: 'When a new card is added to board',
-      badge: 'EVENT',
+      badge: 'Trigger',
       config: { event: 'card_created' }
     },
     {
       category: 'trigger' as const,
       type: 'trigger' as FlowNodeType,
-      title: 'Card Updated / Moved',
+      title: 'Card Updated or Moved',
       subtitle: 'When card details or column change',
-      badge: 'EVENT',
+      badge: 'Trigger',
       config: { event: 'card_updated' }
     },
     {
@@ -90,7 +90,7 @@ export class AutomationFlowComponent implements OnInit {
       type: 'trigger' as FlowNodeType,
       title: 'CMS Page Published',
       subtitle: 'When web page status becomes Published',
-      badge: 'EVENT',
+      badge: 'Trigger',
       config: { event: 'cms_page_published' }
     },
     // Conditions
@@ -99,7 +99,7 @@ export class AutomationFlowComponent implements OnInit {
       type: 'condition' as FlowNodeType,
       title: 'Column Filter',
       subtitle: 'Verify if card is in a specific column',
-      badge: 'RULE',
+      badge: 'Rule',
       config: { field: 'column_name', operator: 'not_equals', value: 'Done' }
     },
     {
@@ -107,7 +107,7 @@ export class AutomationFlowComponent implements OnInit {
       type: 'condition' as FlowNodeType,
       title: 'Priority Check',
       subtitle: 'Check if priority is urgent or high',
-      badge: 'RULE',
+      badge: 'Rule',
       config: { field: 'priority', operator: 'equals', value: 'urgent' }
     },
     {
@@ -115,7 +115,7 @@ export class AutomationFlowComponent implements OnInit {
       type: 'condition' as FlowNodeType,
       title: 'Keyword Match',
       subtitle: 'Title or description contains text',
-      badge: 'RULE',
+      badge: 'Rule',
       config: { field: 'title_or_desc', operator: 'contains', value: 'bug' }
     },
     {
@@ -123,7 +123,7 @@ export class AutomationFlowComponent implements OnInit {
       type: 'condition' as FlowNodeType,
       title: 'Label Filter',
       subtitle: 'Card contains a specific label tag',
-      badge: 'RULE',
+      badge: 'Rule',
       config: { field: 'labels', operator: 'contains', value: 'urgent' }
     },
     // Actions
@@ -132,23 +132,23 @@ export class AutomationFlowComponent implements OnInit {
       type: 'action' as FlowNodeType,
       title: 'Move to Column',
       subtitle: 'Transition card to Done or Review',
-      badge: 'ACTION',
+      badge: 'Action',
       config: { action_type: 'move_card_column', target_column: 'Done', add_activity: 'Auto-moved by flow' }
     },
     {
       category: 'action' as const,
       type: 'action' as FlowNodeType,
       title: 'Set Card Priority',
-      subtitle: 'Escalate or set priority level',
-      badge: 'ACTION',
-      config: { action_type: 'set_priority', priority: 'urgent', add_activity: 'Priority escalated via flow' }
+      subtitle: 'Set priority level',
+      badge: 'Action',
+      config: { action_type: 'set_priority', priority: 'urgent', add_activity: 'Priority set by flow' }
     },
     {
       category: 'action' as const,
       type: 'action' as FlowNodeType,
       title: 'Attach Label',
-      subtitle: 'Apply label tag (bug, urgent, qa)',
-      badge: 'ACTION',
+      subtitle: 'Apply label tag (bug, qa, review)',
+      badge: 'Action',
       config: { action_type: 'add_label', label_name: 'bug', label_color: '#ef4444' }
     },
     {
@@ -156,7 +156,7 @@ export class AutomationFlowComponent implements OnInit {
       type: 'action' as FlowNodeType,
       title: 'Create Board QA Task',
       subtitle: 'Create verification card with checklist',
-      badge: 'ACTION',
+      badge: 'Action',
       config: { action_type: 'create_card', target_column: 'Review', title_prefix: 'Verify Live SEO: ', priority: 'high' }
     },
     {
@@ -164,24 +164,24 @@ export class AutomationFlowComponent implements OnInit {
       type: 'action' as FlowNodeType,
       title: 'Publish CMS Page',
       subtitle: 'Publish latest draft page',
-      badge: 'ACTION',
+      badge: 'Action',
       config: { action_type: 'publish_cms_page' }
     },
-    // AI Intelligence
+    // AI
     {
       category: 'ai' as const,
       type: 'ai' as FlowNodeType,
-      title: 'Gemini AI Auto-Triage',
-      subtitle: 'Analyze sentiment, set priority & tags',
-      badge: 'AI GEMINI',
+      title: 'AI Auto-Triage',
+      subtitle: 'Categorize priority and labels',
+      badge: 'AI',
       config: { action_type: 'ai_triage', add_activity: 'AI categorized priority and labels' }
     },
     {
       category: 'ai' as const,
       type: 'ai' as FlowNodeType,
       title: 'AI Checklist Generator',
-      subtitle: 'Generate 3 structured subtasks',
-      badge: 'AI GEMINI',
+      subtitle: 'Generate 3 checklist items',
+      badge: 'AI',
       config: { action_type: 'ai_generate_checklist' }
     }
   ];
@@ -190,10 +190,10 @@ export class AutomationFlowComponent implements OnInit {
   templates: FlowTemplate[] = [
     {
       name: 'Auto-Move to Done on Checklist Completion',
-      description: 'Automatically transitions card into the "Done" column when all checklist items are ticked.',
+      description: 'Moves card to the Done column when all checklist items are ticked.',
       trigger_type: 'checklist_completed',
       category: 'kanban',
-      badge: 'POPULAR',
+      badge: 'Checklist',
       nodes: [
         {
           id: 't_node_1',
@@ -229,17 +229,17 @@ export class AutomationFlowComponent implements OnInit {
       ]
     },
     {
-      name: 'Urgent Bug Escalator & Triage',
-      description: 'Detects bug reports or urgent keywords and raises priority to Urgent at top of Backlog.',
+      name: 'Bug Escalation',
+      description: 'Detects bug reports and sets priority to Urgent at top of Backlog.',
       trigger_type: 'card_updated',
       category: 'kanban',
-      badge: 'RECOMMENDED',
+      badge: 'Triage',
       nodes: [
         {
           id: 'b_node_1',
           type: 'trigger',
-          title: 'Card Created / Updated',
-          subtitle: 'Any card updates or new tickets',
+          title: 'Card Created or Updated',
+          subtitle: 'New card or updated details',
           x: 60,
           y: 160,
           config: { event: 'card_updated' }
@@ -247,7 +247,7 @@ export class AutomationFlowComponent implements OnInit {
         {
           id: 'b_node_2',
           type: 'condition',
-          title: 'Contains "bug" or "urgent"',
+          title: 'Contains "bug"',
           subtitle: 'Checks title and description',
           x: 420,
           y: 160,
@@ -256,11 +256,11 @@ export class AutomationFlowComponent implements OnInit {
         {
           id: 'b_node_3',
           type: 'action',
-          title: 'Escalate to Urgent',
-          subtitle: 'Set priority to Urgent',
+          title: 'Set Urgent Priority',
+          subtitle: 'Escalate ticket priority',
           x: 780,
           y: 160,
-          config: { action_type: 'set_priority', priority: 'urgent', add_activity: 'Priority escalated to Urgent via automation rule' }
+          config: { action_type: 'set_priority', priority: 'urgent', add_activity: 'Priority set to Urgent via automation rule' }
         }
       ],
       edges: [
@@ -269,11 +269,11 @@ export class AutomationFlowComponent implements OnInit {
       ]
     },
     {
-      name: 'AI Smart Triage & Prioritization',
-      description: 'Uses Gemini AI to inspect new cards, classify urgency sentiment, and auto-assign tags.',
+      name: 'AI Card Triage',
+      description: 'Categorizes ticket priority and labels based on card text.',
       trigger_type: 'card_created',
       category: 'ai',
-      badge: 'AI POWERED',
+      badge: 'AI',
       nodes: [
         {
           id: 'ai_trig_1',
@@ -296,8 +296,8 @@ export class AutomationFlowComponent implements OnInit {
         {
           id: 'ai_act_1',
           type: 'ai',
-          title: 'Gemini AI Auto-Triage',
-          subtitle: 'Detects urgency & applies labels',
+          title: 'AI Auto-Triage',
+          subtitle: 'Categorizes urgency & labels',
           x: 780,
           y: 160,
           config: { action_type: 'ai_triage', add_activity: 'AI categorized priority and labels' }
@@ -309,11 +309,11 @@ export class AutomationFlowComponent implements OnInit {
       ]
     },
     {
-      name: 'CMS Publish -> Kanban QA Verification',
-      description: 'Creates a verification card in the Kanban Review column whenever a site page is published.',
+      name: 'Publishing Verification',
+      description: 'Creates a QA verification card in the Review column when a CMS page is published.',
       trigger_type: 'cms_page_published',
       category: 'cross_platform',
-      badge: 'CROSS-APP',
+      badge: 'CMS',
       nodes: [
         {
           id: 'c_node_1',
@@ -349,11 +349,11 @@ export class AutomationFlowComponent implements OnInit {
       ]
     },
     {
-      name: 'AI Subtask Checklist Generator',
-      description: 'Automatically creates 3 structured subtasks for new complex tasks that lack checklists.',
+      name: 'AI Subtask Suggestions',
+      description: 'Generates 3 starter checklist items for newly created cards.',
       trigger_type: 'card_created',
       category: 'ai',
-      badge: 'AI PRODUCTIVITY',
+      badge: 'AI',
       nodes: [
         {
           id: 'ck_node_1',
@@ -377,7 +377,7 @@ export class AutomationFlowComponent implements OnInit {
           id: 'ck_node_3',
           type: 'ai',
           title: 'AI Checklist Generator',
-          subtitle: 'Creates 3 actionable subtasks',
+          subtitle: 'Creates 3 subtasks',
           x: 780,
           y: 160,
           config: { action_type: 'ai_generate_checklist' }
@@ -395,11 +395,16 @@ export class AutomationFlowComponent implements OnInit {
     this.loadRecentLogs();
   }
 
-  loadAutomations() {
-    this.automationService.getAutomations().subscribe({
+  loadAutomations(targetId?: number) {
+    this.automationService.getAutomations(targetId).subscribe({
       next: (list) => {
-        if (list.length > 0 && !this.selectedNode() && list[0].nodes.length > 0) {
-          this.selectedNode.set(list[0].nodes[0]);
+        const flow = this.automationService.activeFlow();
+        if (flow && flow.nodes.length > 0) {
+          if (this.selectedNode() && !flow.nodes.some(n => n.id === this.selectedNode()?.id)) {
+            this.selectedNode.set(null);
+          }
+        } else {
+          this.selectedNode.set(null);
         }
       },
       error: (err) => console.error('Error loading automations:', err)
@@ -414,8 +419,60 @@ export class AutomationFlowComponent implements OnInit {
 
   selectFlow(flow: AutomationFlow) {
     this.automationService.activeFlow.set(flow);
-    this.selectedNode.set(flow.nodes.length > 0 ? flow.nodes[0] : null);
+    this.selectedNode.set(null);
     this.selectedEdge.set(null);
+    setTimeout(() => this.autoCenterIfNeeded(), 50);
+  }
+
+  centerFlow() {
+    const flow = this.automationService.activeFlow();
+    if (!flow || flow.nodes.length === 0) return;
+    const canvas = document.getElementById('flowCanvas');
+    if (!canvas) return;
+
+    const canvasWidth = canvas.clientWidth;
+    const canvasHeight = canvas.clientHeight;
+
+    const minX = Math.min(...flow.nodes.map(n => n.x));
+    const maxX = Math.max(...flow.nodes.map(n => n.x + 250));
+    const minY = Math.min(...flow.nodes.map(n => n.y));
+    const maxY = Math.max(...flow.nodes.map(n => n.y + 110));
+
+    const flowWidth = maxX - minX;
+    const flowHeight = maxY - minY;
+
+    const targetX = Math.max(40, Math.round((canvasWidth - flowWidth) / 2));
+    const targetY = Math.max(60, Math.round((canvasHeight - flowHeight) / 2));
+
+    const deltaX = targetX - minX;
+    const deltaY = targetY - minY;
+
+    if (deltaX !== 0 || deltaY !== 0) {
+      flow.nodes.forEach(n => {
+        n.x = Math.max(20, Math.round(n.x + deltaX));
+        n.y = Math.max(20, Math.round(n.y + deltaY));
+      });
+      const updatedFlow: AutomationFlow = {
+        ...flow,
+        nodes: [...flow.nodes]
+      };
+      this.automationService.activeFlow.set(updatedFlow);
+      this.automationService.automations.update(list => list.map(f => f.id === updatedFlow.id ? updatedFlow : f));
+      this.saveCurrentFlow();
+      this.showToast('Flow centered on canvas');
+    }
+  }
+
+  autoCenterIfNeeded() {
+    const flow = this.automationService.activeFlow();
+    if (!flow || flow.nodes.length === 0) return;
+    const canvas = document.getElementById('flowCanvas');
+    if (!canvas) return;
+
+    const minX = Math.min(...flow.nodes.map(n => n.x));
+    if (minX <= 80 && canvas.clientWidth > 800) {
+      this.centerFlow();
+    }
   }
 
   toggleActive(flow: AutomationFlow, event?: Event) {
@@ -434,7 +491,7 @@ export class AutomationFlowComponent implements OnInit {
   openCreateFlowModal() {
     const nextNum = this.automationService.automations().length + 1;
     this.newFlowName.set(`Workflow #${nextNum}`);
-    this.newFlowDescription.set('Autonomous workspace trigger & action pipeline');
+    this.newFlowDescription.set('Workflow trigger and action rules');
     this.newFlowTrigger.set('checklist_completed');
     this.newFlowTemplate.set('checklist');
     this.showCreateModal.set(true);
@@ -466,33 +523,12 @@ export class AutomationFlowComponent implements OnInit {
           type: 'trigger',
           title: 'Trigger Event',
           subtitle: 'When workspace event occurs',
-          x: 60,
-          y: 160,
+          x: 80,
+          y: 180,
           config: { event: this.newFlowTrigger() }
-        },
-        {
-          id: `node_${Date.now()}_2`,
-          type: 'condition',
-          title: 'Condition Filter',
-          subtitle: 'Verify criteria',
-          x: 420,
-          y: 160,
-          config: { field: 'column_name', operator: 'not_equals', value: 'Done' }
-        },
-        {
-          id: `node_${Date.now()}_3`,
-          type: 'action',
-          title: 'Target Action',
-          subtitle: 'Execute transition',
-          x: 780,
-          y: 160,
-          config: { action_type: 'move_card_column', target_column: 'Done' }
         }
       ];
-      initialEdges = [
-        { id: `edge_${Date.now()}_1`, source: initialNodes[0].id, target: initialNodes[1].id },
-        { id: `edge_${Date.now()}_2`, source: initialNodes[1].id, target: initialNodes[2].id }
-      ];
+      initialEdges = [];
     }
 
     this.automationService.createAutomation({
@@ -505,7 +541,7 @@ export class AutomationFlowComponent implements OnInit {
     }).subscribe({
       next: (res) => {
         this.showCreateModal.set(false);
-        this.loadAutomations();
+        this.loadAutomations(res.id);
         this.showToast(`Created flow "${name}"`);
       },
       error: (err) => alert('Failed to create flow')
@@ -534,11 +570,17 @@ export class AutomationFlowComponent implements OnInit {
     const flow = this.automationService.activeFlow();
     if (!flow) return;
 
-    flow.name = template.name;
-    flow.description = template.description;
-    flow.trigger_type = template.trigger_type;
-    flow.nodes = JSON.parse(JSON.stringify(template.nodes));
-    flow.edges = JSON.parse(JSON.stringify(template.edges));
+    const updatedFlow: AutomationFlow = {
+      ...flow,
+      name: template.name,
+      description: template.description,
+      trigger_type: template.trigger_type,
+      nodes: JSON.parse(JSON.stringify(template.nodes)),
+      edges: JSON.parse(JSON.stringify(template.edges))
+    };
+    this.automationService.activeFlow.set(updatedFlow);
+    this.automationService.automations.update(list => list.map(f => f.id === updatedFlow.id ? updatedFlow : f));
+    this.selectedNode.set(null);
 
     this.saveCurrentFlow();
     this.showTemplateModal.set(false);
@@ -548,36 +590,62 @@ export class AutomationFlowComponent implements OnInit {
   // Canvas Node Operations
   addNode(type: FlowNodeType) {
     const flow = this.automationService.activeFlow();
-    if (!flow) return;
-
-    const count = flow.nodes.filter(n => n.type === type).length;
+    let defaultX = 80;
+    let defaultY = 160;
     let title = '';
     let subtitle = '';
     let config: Record<string, any> = {};
-    let defaultX = 200;
-    let defaultY = 160 + count * 60;
 
     if (type === 'trigger') {
       title = 'Trigger Event';
       subtitle = 'When event occurs';
       config = { event: 'card_updated' };
-      defaultX = 60;
+      defaultX = 80;
     } else if (type === 'condition') {
       title = 'Rule Condition';
       subtitle = 'Verify criteria';
       config = { field: 'column_name', operator: 'equals', value: 'In Progress' };
-      defaultX = 430;
+      defaultX = 440;
     } else if (type === 'ai') {
-      title = 'Gemini AI Auto-Triage';
-      subtitle = 'Analyze sentiment & assign tags';
-      config = { action_type: 'ai_triage', add_activity: 'AI categorized priority and labels' };
-      defaultX = 800;
+      title = 'AI Auto-Triage';
+      subtitle = 'Categorize urgency & labels';
+      config = { action_type: 'ai_triage', add_activity: 'Categorized priority and labels' };
+      defaultX = 820;
     } else {
       title = 'Execute Action';
       subtitle = 'Perform target action';
       config = { action_type: 'move_card_column', target_column: 'Done' };
-      defaultX = 800;
+      defaultX = 820;
     }
+
+    if (!flow) {
+      const newNode: FlowNode = {
+        id: `node_${Date.now()}_1`,
+        type,
+        title,
+        subtitle,
+        x: defaultX,
+        y: defaultY,
+        config
+      };
+      this.automationService.createAutomation({
+        name: 'New Automation Flow',
+        description: 'Workflow trigger and action rules',
+        trigger_type: type === 'trigger' ? (config['event'] || 'checklist_completed') : 'checklist_completed',
+        is_active: true,
+        nodes: [newNode],
+        edges: []
+      }).subscribe({
+        next: (res) => {
+          this.loadAutomations(res.id);
+          this.showToast(`Created workflow with ${title}`);
+        }
+      });
+      return;
+    }
+
+    const count = flow.nodes.filter(n => n.type === type).length;
+    defaultY = 160 + count * 60;
 
     const newNode: FlowNode = {
       id: `node_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
@@ -589,25 +657,52 @@ export class AutomationFlowComponent implements OnInit {
       config
     };
 
-    flow.nodes.push(newNode);
+    const updatedFlow: AutomationFlow = {
+      ...flow,
+      nodes: [...flow.nodes, newNode]
+    };
+    this.automationService.activeFlow.set(updatedFlow);
+    this.automationService.automations.update(list => list.map(f => f.id === updatedFlow.id ? updatedFlow : f));
     this.selectedNode.set(newNode);
     this.saveCurrentFlow();
+    this.showToast(`Added ${title}`);
   }
 
   addBlueprint(bp: typeof this.blueprints[0]) {
     const flow = this.automationService.activeFlow();
+    let defaultX = 80;
+    if (bp.type === 'condition') defaultX = 440;
+    else if (bp.type === 'action' || bp.type === 'ai') defaultX = 820;
+    let defaultY = 160;
+
     if (!flow) {
-      this.openCreateFlowModal();
+      const newNode: FlowNode = {
+        id: `node_${Date.now()}_1`,
+        type: bp.type,
+        title: bp.title,
+        subtitle: bp.subtitle,
+        x: defaultX,
+        y: defaultY,
+        config: JSON.parse(JSON.stringify(bp.config))
+      };
+      this.automationService.createAutomation({
+        name: `${bp.title} Flow`,
+        description: bp.subtitle,
+        trigger_type: bp.type === 'trigger' ? (bp.config['event'] || 'card_updated') : 'card_updated',
+        is_active: true,
+        nodes: [newNode],
+        edges: []
+      }).subscribe({
+        next: (res) => {
+          this.loadAutomations(res.id);
+          this.showToast(`Created workflow with ${bp.title}`);
+        }
+      });
       return;
     }
 
     const count = flow.nodes.filter(n => n.type === bp.type).length;
-    let defaultX = 200;
-    if (bp.type === 'trigger') defaultX = 60;
-    else if (bp.type === 'condition') defaultX = 420;
-    else defaultX = 800;
-
-    const defaultY = 160 + count * 70;
+    defaultY = 160 + count * 70;
 
     const newNode: FlowNode = {
       id: `node_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
@@ -619,7 +714,12 @@ export class AutomationFlowComponent implements OnInit {
       config: JSON.parse(JSON.stringify(bp.config))
     };
 
-    flow.nodes.push(newNode);
+    const updatedFlow: AutomationFlow = {
+      ...flow,
+      nodes: [...flow.nodes, newNode]
+    };
+    this.automationService.activeFlow.set(updatedFlow);
+    this.automationService.automations.update(list => list.map(f => f.id === updatedFlow.id ? updatedFlow : f));
     this.selectedNode.set(newNode);
     this.saveCurrentFlow();
     this.showToast(`Added ${bp.title}`);
@@ -636,32 +736,46 @@ export class AutomationFlowComponent implements OnInit {
         nodes: JSON.parse(JSON.stringify(template.nodes)),
         edges: JSON.parse(JSON.stringify(template.edges))
       }).subscribe({
-        next: () => {
-          this.loadAutomations();
+        next: (res) => {
+          this.loadAutomations(res.id);
           this.showToast(`Created flow from recipe: "${template.name}"`);
         }
       });
       return;
     }
 
-    flow.name = template.name;
-    flow.description = template.description;
-    flow.trigger_type = template.trigger_type;
-    flow.nodes = JSON.parse(JSON.stringify(template.nodes));
-    flow.edges = JSON.parse(JSON.stringify(template.edges));
+    const updatedFlow: AutomationFlow = {
+      ...flow,
+      name: template.name,
+      description: template.description,
+      trigger_type: template.trigger_type,
+      nodes: JSON.parse(JSON.stringify(template.nodes)),
+      edges: JSON.parse(JSON.stringify(template.edges))
+    };
+    this.automationService.activeFlow.set(updatedFlow);
+    this.automationService.automations.update(list => list.map(f => f.id === updatedFlow.id ? updatedFlow : f));
+    this.selectedNode.set(null);
     this.saveCurrentFlow();
-    this.selectedNode.set(flow.nodes.length > 0 ? flow.nodes[0] : null);
+    this.showToast(`Loaded recipe "${template.name}"`);
   }
 
   deleteNode(node: FlowNode) {
     const flow = this.automationService.activeFlow();
     if (!flow) return;
 
-    flow.nodes = flow.nodes.filter(n => n.id !== node.id);
-    flow.edges = flow.edges.filter(e => e.source !== node.id && e.target !== node.id);
+    const remainingNodes = flow.nodes.filter(n => n.id !== node.id);
+    const remainingEdges = flow.edges.filter(e => e.source !== node.id && e.target !== node.id);
+
+    const updatedFlow: AutomationFlow = {
+      ...flow,
+      nodes: remainingNodes,
+      edges: remainingEdges
+    };
+    this.automationService.activeFlow.set(updatedFlow);
+    this.automationService.automations.update(list => list.map(f => f.id === updatedFlow.id ? updatedFlow : f));
 
     if (this.selectedNode()?.id === node.id) {
-      this.selectedNode.set(flow.nodes.length > 0 ? flow.nodes[0] : null);
+      this.selectedNode.set(remainingNodes.length > 0 ? remainingNodes[0] : null);
     }
     this.saveCurrentFlow();
     this.showToast('Node removed');
@@ -673,11 +787,17 @@ export class AutomationFlowComponent implements OnInit {
 
     const exists = flow.edges.some(e => e.source === sourceNodeId && e.target === targetNodeId);
     if (!exists) {
-      flow.edges.push({
+      const newEdge: FlowEdge = {
         id: `edge_${Date.now()}`,
         source: sourceNodeId,
         target: targetNodeId
-      });
+      };
+      const updatedFlow: AutomationFlow = {
+        ...flow,
+        edges: [...flow.edges, newEdge]
+      };
+      this.automationService.activeFlow.set(updatedFlow);
+      this.automationService.automations.update(list => list.map(f => f.id === updatedFlow.id ? updatedFlow : f));
       this.saveCurrentFlow();
     }
   }
@@ -685,7 +805,13 @@ export class AutomationFlowComponent implements OnInit {
   deleteEdge(edge: FlowEdge) {
     const flow = this.automationService.activeFlow();
     if (!flow) return;
-    flow.edges = flow.edges.filter(e => e.id !== edge.id);
+    const remainingEdges = flow.edges.filter(e => e.id !== edge.id);
+    const updatedFlow: AutomationFlow = {
+      ...flow,
+      edges: remainingEdges
+    };
+    this.automationService.activeFlow.set(updatedFlow);
+    this.automationService.automations.update(list => list.map(f => f.id === updatedFlow.id ? updatedFlow : f));
     this.selectedEdge.set(null);
     this.saveCurrentFlow();
   }
@@ -820,6 +946,8 @@ export class AutomationFlowComponent implements OnInit {
   onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       this.cancelConnecting();
+      this.selectedNode.set(null);
+      this.selectedEdge.set(null);
     }
     if ((event.key === 'Delete' || event.key === 'Backspace') && this.selectedEdge()) {
       const target = event.target as HTMLElement;
@@ -924,6 +1052,11 @@ export class AutomationFlowComponent implements OnInit {
     const flow = this.automationService.activeFlow();
     if (!flow) return;
 
+    const triggerNode = flow.nodes.find(n => n.type === 'trigger');
+    if (triggerNode && triggerNode.config['event']) {
+      flow.trigger_type = triggerNode.config['event'];
+    }
+
     this.automationService.updateAutomation(flow.id, {
       name: flow.name,
       description: flow.description,
@@ -933,7 +1066,7 @@ export class AutomationFlowComponent implements OnInit {
       edges: flow.edges
     }).subscribe({
       next: () => {
-        // Silent or toast feedback
+        // Silent update
       },
       error: (err) => console.error('Error saving flow:', err)
     });

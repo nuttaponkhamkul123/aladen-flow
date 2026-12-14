@@ -67,7 +67,7 @@
           </svg>
           <span>Action</span>
         </button>
-        <button type="button" class="btn-palette ai-palette" (click)="addNode('ai')" title="Add Gemini AI Node">
+        <button type="button" class="btn-palette ai-palette" (click)="addNode('ai')" title="Add AI Triage Node">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
           </svg>
@@ -176,7 +176,7 @@
           <div class="palette-section">
             <div class="section-label ai-label">
               <span class="dot-indicator fuchsia"></span>
-              <span>AI AGENTS (GEMINI)</span>
+              <span>AI ASSIST</span>
             </div>
             <div class="blueprint-card-grid">
               @for (bp of blueprints; track bp.title) {
@@ -234,47 +234,62 @@
 
       <!-- Canvas Zero State / Recipe Showcase -->
       @if (!automationService.activeFlow() || automationService.activeFlow()?.nodes?.length === 0) {
-        <div class="canvas-empty-state">
-          <div class="empty-state-badge">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-            </svg>
-            <span>Aladenflow Autonomous Nervous System</span>
-          </div>
+        <div class="canvas-empty-container">
+          <div class="canvas-empty-state">
+            <div class="empty-state-badge">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+              <span>Automations</span>
+            </div>
 
-          <h2 class="empty-title">Automate your Workspace</h2>
-          <p class="empty-desc">
-            Connect Kanban events, CMS publications, and Gemini AI into autonomous pipelines with visual logic.
-          </p>
+            <h2 class="empty-title">{{ automationService.activeFlow() ? automationService.activeFlow()?.name : 'Board Automations' }}</h2>
+            <p class="empty-desc">
+              @if (automationService.activeFlow()) {
+                This workflow has no nodes. Add a trigger to begin, or start from a template:
+              } @else {
+                Automate card movements, checklist updates, and board notifications with visual rules.
+              }
+            </p>
 
-          <div class="recipe-grid">
-            @for (tmpl of templates; track tmpl.name) {
-              <div class="recipe-card" (click)="applyRecipe(tmpl)">
-                <div class="recipe-top">
-                  <span class="recipe-badge">{{ tmpl.badge }}</span>
-                  <span class="recipe-nodes-count">{{ tmpl.nodes.length }} Nodes</span>
+            <div class="empty-actions" style="margin-bottom: 24px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+              <button type="button" class="btn primary" (click)="addNode('trigger')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>Add Trigger</span>
+              </button>
+              <button type="button" class="btn secondary" (click)="addNode('action')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>Add Action</span>
+              </button>
+              <button type="button" class="btn secondary" (click)="openCreateFlowModal()">
+                <span>New Workflow</span>
+              </button>
+            </div>
+
+            <div class="recipe-grid">
+              @for (tmpl of templates; track tmpl.name) {
+                <div class="recipe-card" (click)="applyRecipe(tmpl)">
+                  <div class="recipe-top">
+                    <span class="recipe-badge">{{ tmpl.badge }}</span>
+                    <span class="recipe-nodes-count">{{ tmpl.nodes.length }} Steps</span>
+                  </div>
+                  <h4 class="recipe-title">{{ tmpl.name }}</h4>
+                  <p class="recipe-desc">{{ tmpl.description }}</p>
+                  <button type="button" class="btn-use-recipe">
+                    <span>Use Template</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+                  </button>
                 </div>
-                <h4 class="recipe-title">{{ tmpl.name }}</h4>
-                <p class="recipe-desc">{{ tmpl.description }}</p>
-                <button type="button" class="btn-use-recipe">
-                  <span>Use This Recipe</span>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
-                </button>
-              </div>
-            }
-          </div>
-
-          <div class="empty-actions">
-            <button type="button" class="btn primary" (click)="openCreateFlowModal()">
-              + Create Blank Workflow
-            </button>
+              }
+            </div>
           </div>
         </div>
       }
 
       <!-- SVG Connecting Wires Layer -->
       @if (automationService.activeFlow(); as flow) {
-        <svg class="canvas-svg-layer">
+        @if (flow.nodes.length > 0) {
+          <svg class="canvas-svg-layer">
           <defs>
             <linearGradient id="wireGradient" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stop-color="#52b8a6" />
@@ -322,6 +337,7 @@
             }
           }
         </svg>
+      }
 
         <!-- Canvas Node Cards -->
         @for (node of flow.nodes; track node.id) {
@@ -405,6 +421,23 @@
                  title="Output Port (Drag or click to connect to next node)"></div>
           </div>
         }
+
+        <!-- Floating Canvas View Controls -->
+        <div class="canvas-floating-controls">
+          <button type="button" class="btn-canvas-ctrl" (click)="centerFlow()" title="Center all nodes on canvas">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/><line x1="3" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="21"/>
+            </svg>
+            <span>Center Flow</span>
+          </button>
+          <button type="button" class="btn-canvas-ctrl" (click)="togglePalette()" title="Toggle Node Palette Drawer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <line x1="9" y1="3" x2="9" y2="21"/>
+            </svg>
+            <span>{{ showPaletteDrawer() ? 'Hide Palette' : 'Show Palette' }}</span>
+          </button>
+        </div>
       }
     </div>
 
@@ -477,20 +510,16 @@
             </div>
           } @else if (node.type === 'ai') {
             <div class="form-group">
-              <label class="form-label">AI Agent Capability</label>
+              <label class="form-label">AI Action</label>
               <select class="form-select" [(ngModel)]="node.config['action_type']" (ngModelChange)="saveCurrentFlow()">
-                <option value="ai_triage">Gemini Smart Triage (Classify Urgency & Tags)</option>
-                <option value="ai_generate_checklist">AI Subtask Breakdown (Auto-Generate 3 Tasks)</option>
+                <option value="ai_triage">Triage (Classify Urgency & Tags)</option>
+                <option value="ai_generate_checklist">Subtask Breakdown (Generate 3 Tasks)</option>
               </select>
             </div>
 
             <div class="ai-inspector-info-card">
-              <div class="ai-info-badge">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
-                <span>Autonomous Agent</span>
-              </div>
               <p class="ai-info-text">
-                When triggered, Gemini inspects card content in context, evaluates severity/sentiment, and mutates properties automatically without human delay.
+                Evaluates card title and description to categorize urgency, apply tags, or suggest checklist subtasks.
               </p>
             </div>
 
@@ -602,14 +631,9 @@
       <div class="modal-card new-flow-modal" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div class="modal-title-group">
-            <div class="modal-icon-badge purple">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-              </svg>
-            </div>
             <div>
-              <h3 class="modal-heading">Create Automation Flow</h3>
-              <p class="modal-subheading">Build an autonomous rule for your workspace</p>
+              <h3 class="modal-heading">New Workflow</h3>
+              <p class="modal-subheading">Automate card actions based on triggers</p>
             </div>
           </div>
           <button type="button" class="btn-icon-subtle" (click)="showCreateModal.set(false)">
@@ -624,12 +648,12 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Description / Intent</label>
-            <input type="text" class="form-input" [ngModel]="newFlowDescription()" (ngModelChange)="newFlowDescription.set($event)" placeholder="What does this automation accomplish?"/>
+            <label class="form-label">Description</label>
+            <input type="text" class="form-input" [ngModel]="newFlowDescription()" (ngModelChange)="newFlowDescription.set($event)" placeholder="What does this workflow do?"/>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Primary Trigger Event</label>
+            <label class="form-label">Trigger Event</label>
             <select class="form-select" [ngModel]="newFlowTrigger()" (ngModelChange)="newFlowTrigger.set($event)">
               <option value="checklist_completed">Checklist 100% Completed</option>
               <option value="card_created">New Card Created</option>
@@ -640,7 +664,7 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Starter Blueprint</label>
+            <label class="form-label">Starting Setup</label>
             <div class="template-choice-grid">
               <label class="choice-tile" [class.selected]="newFlowTemplate() === 'checklist'">
                 <input type="radio" name="tmplChoice" value="checklist" [checked]="newFlowTemplate() === 'checklist'" (change)="newFlowTemplate.set('checklist')"/>
@@ -653,24 +677,24 @@
               <label class="choice-tile" [class.selected]="newFlowTemplate() === 'ai'">
                 <input type="radio" name="tmplChoice" value="ai" [checked]="newFlowTemplate() === 'ai'" (change)="newFlowTemplate.set('ai')"/>
                 <div class="tile-content">
-                  <span class="tile-title">AI Smart Triage</span>
-                  <span class="tile-desc">Gemini analyzes urgency & tags tickets</span>
+                  <span class="tile-title">AI Triage</span>
+                  <span class="tile-desc">Categorize urgency and suggest tags</span>
                 </div>
               </label>
 
               <label class="choice-tile" [class.selected]="newFlowTemplate() === 'bug'">
                 <input type="radio" name="tmplChoice" value="bug" [checked]="newFlowTemplate() === 'bug'" (change)="newFlowTemplate.set('bug')"/>
                 <div class="tile-content">
-                  <span class="tile-title">Urgent Bug Escalator</span>
-                  <span class="tile-desc">Promotes bug tickets to Urgent</span>
+                  <span class="tile-title">Bug Escalator</span>
+                  <span class="tile-desc">Set urgent priority on bug reports</span>
                 </div>
               </label>
 
               <label class="choice-tile" [class.selected]="newFlowTemplate() === 'blank'">
                 <input type="radio" name="tmplChoice" value="blank" [checked]="newFlowTemplate() === 'blank'" (change)="newFlowTemplate.set('blank')"/>
                 <div class="tile-content">
-                  <span class="tile-title">Blank Pipeline</span>
-                  <span class="tile-desc">Start with standard 3-node starter</span>
+                  <span class="tile-title">Blank Canvas</span>
+                  <span class="tile-desc">Start from scratch with a single trigger</span>
                 </div>
               </label>
             </div>
@@ -679,7 +703,7 @@
 
         <div class="modal-footer">
           <button type="button" class="btn secondary" (click)="showCreateModal.set(false)">Cancel</button>
-          <button type="button" class="btn primary" (click)="confirmCreateFlow()">Create Flow</button>
+          <button type="button" class="btn primary" (click)="confirmCreateFlow()">Create Workflow</button>
         </div>
       </div>
     </div>
@@ -748,8 +772,8 @@
       <div class="template-modal" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div>
-            <h3 class="modal-h3">Automation Template Library</h3>
-            <p class="modal-sub">Deploy pre-built workflow automations with a single click</p>
+            <h3 class="modal-h3">Workflow Templates</h3>
+            <p class="modal-sub">Preconfigured workflows for common tasks</p>
           </div>
           <button type="button" class="close-modal-btn" (click)="showTemplateModal.set(false)" title="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
@@ -759,7 +783,6 @@
             <div class="template-card">
               <div class="tmpl-card-header">
                 <span class="tmpl-badge">{{ tmpl.badge }}</span>
-                <span class="tmpl-cat">{{ tmpl.category | uppercase }}</span>
               </div>
               <h4 class="tmpl-title">{{ tmpl.name }}</h4>
               <p class="tmpl-desc">{{ tmpl.description }}</p>
@@ -771,7 +794,7 @@
                 <span class="node-chip action">Action: {{ tmpl.nodes[2].title }}</span>
               </div>
               <button type="button" class="btn-apply-template" (click)="applyTemplate(tmpl)">
-                Use This Template
+                Use Template
               </button>
             </div>
           }
